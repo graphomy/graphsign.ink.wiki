@@ -62,3 +62,4 @@ We prioritize:
 ## 📖 Wiki Navigation
 
 - **[Getting Started](Getting-Started)**: Step-by-step guide to cloning, setting up, and running graphsign.ink locally.
+- **[User & Identity Management](User-and-Identity-Management)**: Comprehensive user guide covering Authentication, Session Security (JWT), Profile Management, and TOTP MFA Enforcement.
