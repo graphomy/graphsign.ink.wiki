@@ -1,34 +1,42 @@
-# Template Management (FR-006)
+# Template management
 
-The **Template Management** module enables organizations to build, approve, and reuse standardized contract templates with pre-configured fields and recipient roles.
+Templates save a reusable document structure. Creating an agreement from a template produces a new draft, which must still be checked, assigned to real recipients, and sent.
 
----
+## Find and use a template
 
-## 📑 Core Capabilities
+1. Open **Templates**.
+2. Browse the library, your own templates, or templates shared with you.
+3. Search by title, content, description, or tags. Use status and advanced filters to narrow results.
+4. Select a published template you are allowed to use.
+5. Create an agreement from it and enter the new agreement title and details.
+6. Open the draft, check content and field assignments, and set actual recipient email addresses before sending.
 
-### 1. Template Authoring
-* Create templates from scratch Markdown or pre-configured agreements.
-* Define reusable placeholder fields (e.g., *Client Name*, *Pricing Terms*, *Start Date*).
-* Tag templates with functional categories (e.g. *Sales*, *HR*, *Procurement*, *Legal*).
+Do not assume old dates, amounts, or placeholder recipient information are appropriate for the new agreement.
 
-### 2. Publishing Governance
-* **Draft Templates**: Internal templates under drafting.
-* **Published Templates**: Requires organization admin approval to publish. Once published, all senders in the organization can instantiate new agreements from the template with a single click.
+## Create or maintain a template
 
-### 3. Template Cloning & Archiving
-* Clone existing templates to produce new variants.
-* Archive deprecated templates while preserving completed agreements created from previous versions.
+1. Use the available template creation action, or convert an eligible agreement using the save-as-template action.
+2. Give it a descriptive title and explain its intended use in the description.
+3. Review content and fields, and add tags.
+4. Save the draft and create a version when recording a revision.
+5. Publish it when it is ready for others to use.
 
----
+Publishing controls availability for reuse. Editing a template does not automatically revise agreements previously created from it.
 
-## 🔌 API Endpoints for Templates
+## Share a template
 
-| Method | Endpoint | Description | Permission Required |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/templates` | List organization templates | `templates:read` |
-| `POST` | `/api/v1/templates` | Create new template | `templates:manage` |
-| `GET` | `/api/v1/templates/:id` | Fetch template details & fields | `templates:read` |
-| `PUT` | `/api/v1/templates/:id` | Update template content | `templates:manage` |
-| `DELETE` | `/api/v1/templates/:id` | Archive template | `templates:manage` |
-| `POST` | `/api/v1/templates/:id/publish` | Publish template for org use | `templates:manage` (Admin) |
-| `POST` | `/api/v1/templates/:id/clone` | Clone template | `templates:manage` |\n
+1. Open its sharing controls.
+2. Select the intended user or team.
+3. Choose use/view access for reuse, or edit access when the recipient should maintain it.
+4. Save the share and check the access list.
+5. Remove a share when it is no longer needed.
+
+The API uses access levels `USE` and `EDIT`. Some UI labels describe reuse as view/read access; integrations must use the API values rather than copying UI wording.
+
+## Limits and access
+
+Template titles are 2–255 characters; descriptions up to 1,000 characters. The template validator permits file metadata up to 25 MB and HTML content up to 512 KB. This is separate from the 15 MB agreement upload limit. Accepted metadata does not guarantee browser preview or cryptographic signing support for every format.
+
+Template operations require the appropriate template permissions and sharing access. If a template is missing, check publication state, workspace, filters, and shares.
+
+Developer reference: [Template API](Template-API).

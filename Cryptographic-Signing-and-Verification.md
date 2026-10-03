@@ -1,189 +1,72 @@
-# Cryptographic Signing & Verification Subsystem
+# Cryptographic signing and verification
 
-**graphsign.ink** implements an open-source, standards-compliant cryptographic signing infrastructure designed to guarantee document authenticity, non-repudiation, and long-term validity (LTV) across all signed agreements.
+An electronic signature records a person's signing action. A cryptographic seal helps check the integrity of the final file. A certificate associates a public key with an identity. These are different pieces of evidence; a signature image alone does not demonstrate cryptographic integrity.
 
----
+## Verify using a token or link
 
-## 🏛️ Architecture & Security Model
+1. Open the verification link or QR destination supplied with the completed document, or open [Verify](https://graphsign.ink/verify).
+2. Select **Enter ID / Token**.
+3. Enter the supplied verification token or supported document identifier.
+4. Choose **Verify Authenticity**.
+5. Read the result and available seal details. Check they correspond to the file you received.
 
-The cryptographic trust core enforces three foundational rules:
+![Public verification screen with token, PDF, batch, and offline choices](https://raw.githubusercontent.com/wiki/graphomy/graphsign.ink/assets/screenshots/verify.jpg)
 
-1. **Isolated Key Custody**: Private keys are never exposed on application surfaces or logged. Key handles are operated via a PKCS#11-compliant custody boundary.
-2. **PAdES Baseline Compliance**: Sealed documents adhere to ETSI EN 319 142 (PAdES B-T and B-LTA), embedding RFC 3161 timestamps and digital certificates directly into the PDF container.
-3. **Independent Public Verification**: Any third party, auditor, or recipient can independently verify document authenticity, timestamp provenance, and tamper status without logging in.
+A token lookup checks the stored record. To compare the actual PDF you hold, also use the PDF check.
 
-```mermaid
-flowchart TD
-    A[Completed Agreement] --> B[PAdES Sealing Engine]
-    B --> C[Compute Document SHA-256 Digest]
-    C --> D[PKCS#11 Key Custody / CSC signHash]
-    C --> E[RFC 3161 TSA Service]
-    E -->|DigiCert / Sectigo / FreeTSA| F[TimeStampToken]
-    D --> G[Cryptographic Signature]
-    B --> H[Generate Verification Token & QR Badge]
-    F & G & H --> I[Sealed PAdES B-T PDF Container]
-    I --> J[Public Verification Portal /verify/:token]
-```
+## Check a PDF
 
----
+1. Open Verify and select **Upload PDF**.
+2. Choose the exact completed PDF you received.
+3. Wait for the result and read any mismatch message.
 
-## 🔑 1. Key Custody & Algorithm Support
+In this browser flow, the PDF's SHA-256 hash is calculated locally and sent to the hash lookup API. The full PDF is not sent by that particular flow. Other file, batch, and “offline” verification APIs can send file content to the server; do not assume the same privacy behavior for every mode.
 
-The key custody service manages cryptographic keys behind a software/hardware PKCS#11 abstraction:
+If there is no matching record, the file may have changed, may be unsigned, or may not have been sealed by this deployment. Obtain the original completed file from the sender before making a conclusion.
 
-| Algorithm | Key Size / Curve | Use Case | Compliance |
-| :--- | :--- | :--- | :--- |
-| **RSA-2048** | 2048-bit modulus | Maximum compatibility with legacy PDF readers | NIST / FIPS / eIDAS |
-| **RSA-4096** | 4096-bit modulus | High-security corporate sealing | NIST / eIDAS |
-| **ECDSA-P256** | NIST P-256 (secp256r1) | Modern, compact signature structures | NSA Suite B / FIPS 186-4 |
-| **ECDSA-P384** | NIST P-384 (secp384r1) | High-grade government & enterprise signing | Suite B High Security |
+## Batch verification
 
----
+**Current limitation:** the inspected browser request and export contracts do not match the server’s `items` contract. The controls are present, but this UI flow needs operator validation or correction before use. The API contract is documented separately.
 
-## 📜 2. Certificate Strategy: Self-Signed & BYO
+1. Select **Batch Verify**.
+2. Choose up to 100 documents.
+3. Start the available verification action.
+4. Review each individual result rather than relying only on the summary.
+5. Export the report as CSV or PDF if offered.
 
-Organizations can control their certificate strategy without paying recurring per-signature licensing fees:
+![Batch verification screen before selecting documents](https://raw.githubusercontent.com/wiki/graphomy/graphsign.ink/assets/screenshots/batch-verify.jpg)
 
-### Option A: Automated Self-Signed Certificates (Free)
-* One-click X.509 certificate generation directly inside the organization dashboard (`/settings/certificates`).
-* **Custom Subject Identity & Credentials**:
-  * **Common Name (CN)**: e.g. `Acme Corp Document Signing Authority`
-  * **Organization (O)**: e.g. `Acme Corporation`
-  * **Organizational Unit (OU)**: e.g. `Legal & Compliance`
-  * **City / Locality (L)** & **State / Province (ST)**: e.g. `San Francisco, California`
-  * **Country Code (C)**: ISO 2-letter code (e.g. `US`, `GB`, `IN`, `DE`)
-  * **Signer Email**: e.g. `legal@acme.com`
-* Embedded X.509 v3 Key Usage (`digitalSignature`, `nonRepudiation`) and Extended Key Usage (`id-kp-documentSigning`).
-* Paired with free RFC 3161 trusted timestamps to prove exact signing time.
+The UI advertises PDF, DOCX, and HTML checks. Actual verification depends on the file's signature format and available validation services; a selectable file type is not a promise that every file of that type will validate.
 
-### Option B: Bring Your Own (BYO) Certificates
-* Upload corporate commercial certificates (e.g. DigiCert AATL, GlobalSign, Sectigo, or Private Enterprise CAs).
-* Supports full X.509 certificate chain (`chainPem`) to enable **PAdES B-LTA** (Long-Term Archive).
-* Supports custom internal or dedicated TSA endpoints.
+## “Offline Verify” and its limits
 
----
+The page's **Offline Verify** mode attempts to send the document and optional certificate information to `/api/v1/verify/offline`, then may use a limited browser fallback. It is not a reliable browser-only cryptographic validation workflow. “Offline” refers to standalone verification without relying on a stored agreement record for that check. It should not be described as guaranteeing disconnected cryptographic validation or a live revocation check.
 
-## ⏰ 3. RFC 3161 Time Stamp Authority (TSA) Failover
+**Current limitation:** browser and server certificate/response contracts differ, and the browser fallback is not a complete cryptographic validation. Do not rely on a displayed valid result from that fallback as proof of authenticity; use an independently validated report or approved PDF validator.
 
-To guarantee timestamp reliability without single points of failure or subscription costs, graphsign.ink implements an automated failover chain:
+Use only an independently trusted public certificate when asked for one. Never supply a private key. An unsupported result means the validator could not establish the necessary proof, not that the document passed verification.
 
-| Priority | Provider | Endpoint URL | Protocol | Cost |
-| :--- | :--- | :--- | :--- | :--- |
-| **Primary** | DigiCert | `http://timestamp.digicert.com` | RFC 3161 (HTTP POST) | Free Public |
-| **Fallback 1** | Sectigo | `http://timestamp.sectigo.com` | RFC 3161 (HTTP POST) | Free Public |
-| **Fallback 2** | FreeTSA | `https://freetsa.org/tsr` | RFC 3161 (HTTPS POST) | Free Open Source |
+## Read a result
 
-### Query Construction
-Requests are binary ASN.1 DER `TimeStampReq` structures containing:
-* `MessageImprint`: SHA-256 hash algorithm OID (`2.16.840.1.101.3.4.2.1`) + document digest bytes.
-* `nonce`: Cryptographically secure random 64-bit integer to prevent replay attacks.
-* `certReq: true`: Requests the TSA certificate chain in the response to populate the trust store.
+| Result | Interpretation | Action |
+| --- | --- | --- |
+| VALID | The available verification checks succeeded | Review identity, trust, and document details as well |
+| TAMPERED / INVALID | Integrity or signature checks failed | Stop relying on this copy and contact the sender |
+| NOT_FOUND | No matching record was found | Check the identifier and original file |
+| UNSIGNED | No applicable signature proof was found | Obtain the intended completed document |
+| REVOKED / EXPIRED | A relevant certificate or verification status needs attention | Ask the sender or administrator to review the evidence |
+| UNSUPPORTED | The available validator cannot verify this proof | Use an appropriate validator or consult the administrator |
 
----
+HTTP success alone does not mean signature validity. Read `isValid`, `status`, and explanatory details in the response.
 
-## 🔄 4. Dynamic Trust Store & Automated Certificate Rotation
+## Certificates and PDF-reader trust
 
-TSA root and intermediate certificates rotate periodically (e.g., DigiCert rotates every ~15 months).
+Open **Certificates & Trust** to view certificates, generate an offered self-signed certificate, upload supported public certificate material, and choose a default, subject to permissions. Check validity dates, identity, algorithm, and intended use before selecting a certificate.
 
-* **Automated Harvesting**: Whenever an RFC 3161 query returns with `certReq=true`, the returned certificate chain is extracted and upserted into the `TsaTrustEntry` database table.
-* **Health Checks & Monitoring**: Daily automated cron probes all TSA endpoints, checking connectivity and flagging certificates expiring within **60 days** (`EXPIRING_SOON`).
-* **Zero Downtime**: Timestamp verification validates historical documents against the certificate chain active at the time of sealing.
+The UI offers RSA 2048/4096 and ECDSA P-256/P-384 choices. The resulting algorithm and PAdES level depend on actual signing service support; check the final report rather than assuming the selected option guarantees a particular result.
 
----
+A PDF reader may report a cryptographically intact document with an untrusted issuer. Establish trust through your organization's approved certificate policy. Do not add an unfamiliar certificate as a trusted root merely to remove a warning.
 
-## 🌐 5. Cloud Signature Consortium (CSC v2.2) API
+PAdES sealing and trusted timestamps require a configured signing service, a usable signing key, and relevant timestamp services. Do not infer qualified-signature status, regulatory certification, indefinite verifiability, or legal enforceability from a badge or green indicator.
 
-graphsign.ink implements the standard **CSC v2.2 Remote Signature API** at `/csc/v2/`:
-
-* `POST /csc/v2/info`: Returns remote signing service metadata, supported algorithms, and OAuth modes.
-* `POST /csc/v2/credentials/list`: Lists signing credentials available for the tenant.
-* `POST /csc/v2/credentials/info`: Returns X.509 certificate details, algorithm, and certificate chain.
-* `POST /csc/v2/credentials/authorize`: Generates short-lived Server Authorisation Data (`SAD`) tokens.
-* `POST /csc/v2/signatures/signHash`: Signs one or more pre-computed hashes in batch.
-* `POST /csc/v2/signatures/timestamp`: Issues RFC 3161 timestamp tokens for external document hashes.
-
----
-
-## 🔍 6. Three-Tier Document Verification Portal
-
-Public verification is accessible at `/verify` without requiring user authentication:
-
-| Method | Interface | How It Works |
-| :--- | :--- | :--- |
-| **1. Token / Envelope Lookup** | `https://graphsign.ink/verify/GS-7f3a9c2e` | Instant lookup by the unique verification token (`GS-xxxxxxxx`), envelope UUID, or document ID. |
-| **2. Zero-Knowledge PDF Re-upload** | `/verify` (Upload Tab) | Client-side SubtleCrypto computes the document SHA-256 hash in the browser and queries the ledger. The document payload never leaves the browser. |
-| **3. QR Code Scan** | Scanned from mobile or print | Directly opens the verified authenticity certificate report on any smartphone camera without requiring an app. |
-
-### Downloadable Certificate of Cryptographic Authenticity
-
-Each verified seal includes a downloadable **Certificate of Cryptographic Authenticity** with full evidence:
-* Document Title and Issuing Organisation
-* Signer completion timestamps and participant counts
-* PAdES Compliance level (`PAdES-B-T` or `PAdES-B-LTA`)
-* Cryptographic algorithm and key parameters
-* Document SHA-256 digest
-* RFC 3161 TSA authority and timestamp
-
----
-
-## 🟢 7. Adobe Acrobat Reader Green Checkmark Guide
-
-Adobe Acrobat validates signatures against the **Adobe Approved Trust List (AATL)**. When using free self-signed certificates or private CAs, Adobe shows *"At least one signature has problems"* until the organization's certificate is added to the local trust store:
-
-### 4-Step Trust Configuration:
-
-1. **Open the Signed PDF in Adobe Acrobat Reader**:
-   Click on the **Signature Panel** at the top left of the window.
-2. **Open Signature Properties**:
-   Right-click the signature badge and select **Show Signature Properties...** $\rightarrow$ Click **Show Signer's Certificate...**
-3. **Add to Trusted Certificates**:
-   Select the **Trust** tab $\rightarrow$ Click the **Add to Trusted Certificates** button $\rightarrow$ Click **OK** to confirm the security prompt.
-4. **Check "Use this certificate as a trusted root"**:
-   Check the box **Use this certificate as a trusted root** and check **Certified documents** $\rightarrow$ Click **OK**.
-5. **Validate Signature**:
-   Click **Validate Signature** in Adobe. The status will immediately switch to **"Signature is VALID, signed by [Organisation Name]"** with a solid green checkmark. All subsequent documents signed by this certificate will automatically display the green checkmark.
-
----
-
-## ⚙️ 8. Environment Variables Reference
-
-Add the following environment variables to your deployment environment or GitHub repository secrets:
-
-```bash
-# ── Timestamp Authority (RFC 3161) ──────────────────────────────────
-TSA_PRIMARY_URL="http://timestamp.digicert.com"
-TSA_FALLBACK_URL="http://timestamp.sectigo.com"
-TSA_FALLBACK2_URL="https://freetsa.org/tsr"
-TSA_EXPIRY_WARN_DAYS="60"
-
-# ── Key Custody (PKCS#11) ───────────────────────────────────────────
-PKCS11_LIB="/usr/lib/softhsm/libsofthsm2.so"
-SOFTHSM2_CONF="/etc/softhsm2.conf"
-HSM_SLOT="0"
-HSM_PIN="graphsign-dev-pin"
-HSM_LABEL="graphsign-signing"
-```
-
----
-
-## 🚀 9. REST API Reference
-
-### Certificate Endpoints (`/api/v1/certificates`)
-* `GET /api/v1/certificates` — List organization signing certificates.
-* `GET /api/v1/certificates/default` — Get or auto-provision default certificate.
-* `POST /api/v1/certificates/generate` — Generate a self-signed X.509 certificate (`RSA_2048`, `RSA_4096`, `ECDSA_P256`, `ECDSA_P384`).
-* `POST /api/v1/certificates/upload` — Import a Bring Your Own (BYO) certificate with optional chain.
-* `GET /api/v1/certificates/:id` — Get certificate details.
-* `PUT /api/v1/certificates/:id/default` — Set certificate as default signer.
-* `DELETE /api/v1/certificates/:id` — Revoke certificate.
-
-### Cryptographic Sealing Endpoints (`/api/v1/signing`)
-* `POST /api/v1/signing/seal/:agreementId` — Apply PAdES seal and RFC 3161 timestamp to an agreement.
-* `POST /api/v1/signing/batch` — Batch seal up to 100 agreements in a single job.
-* `POST /api/v1/signing/verify` — Authenticated verification of document seal or uploaded PDF.
-
-### Public Verification Endpoints (`/verify`)
-* `GET /verify/:token` — Public verification query by token (e.g. `GS-7f3a9c2e`).
-* `POST /verify/hash` — Public verification query by document SHA-256 hash.
-* `POST /verify/file` — Public verification query by uploaded PDF bytes.
-* `GET /verify/:token/certificate` — Download Certificate of Authenticity report.\n
+Developer endpoints: [REST API Reference](REST-API-Reference). Configuration limits: [Feature Availability](Feature-Availability).

@@ -1,5 +1,3 @@
-﻿---
+[Documentation home](Home) · [Getting started](Getting-Started) · [Troubleshooting](Troubleshooting) · [Feature availability](Feature-Availability)
 
-<div align="center">
-  <sub>Built with ❤️ by the <strong>graphsign.ink</strong> team. Licensed under AGPL-3.0. For documentation updates or contributions, visit <a href="https://github.com/graphomy/graphsign.ink">GitHub Repository</a>.</sub>
-</div>
+Reviewed 3 October 2026. Features depend on deployment and permissions. Keep private documents and credentials out of public issue reports.

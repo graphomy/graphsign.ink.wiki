@@ -1,117 +1,51 @@
-# Visual Document Editor & Field Placement (FR-008 & FR-009)
+# Document editor and fields
 
-The **Visual Document Editor** provides an interactive multi-page canvas where document authors place signature elements, text inputs, dates, and selection fields with recipient assignment, validation rules, and simulation preview.
+Fields show recipients where to sign or provide information. The editor overlays fields on PDF pages or the document preview; it does not replace the legal text of your agreement.
 
----
+## Place a field
 
-## 🎨 Canvas Architecture & Navigation Controls
+1. Open an editable agreement and its document editor.
+2. Add or select a recipient.
+3. Choose the field type from the field controls.
+4. Place it on the intended page, then move or resize it to fit the document.
+5. Open its properties and set its label, placeholder, required setting, and any available validation.
+6. Confirm the field belongs to the intended recipient.
+7. Save, then review every page and recipient before sending.
 
-* **Multi-Page Layout**: Renders contract pages sequentially with clear visual page breaks and page numbers.
-* **Canvas Controls**:
-  * **Zoom In / Zoom Out**: Smooth zoom stepping from 50% to 200%.
-  * **Fit to Width / Reset Zoom**: Auto-centers and scales page to viewport width.
-  * **Left-Hand Thumbnail Drawer**: Visual sidebar displaying rendered page thumbnails for instant navigation across multi-page contracts.
-* **Normalized Coordinate System**: Coordinates are stored as percentage offsets (`x%`, `y%`, `width%`, `height%`, `pageNumber`) ensuring responsive rendering across high-DPI monitors, tablets, and mobile screens.
+Use descriptive labels such as “Full legal name” instead of “Text 1”. Leave enough space for realistic answers and signatures. Use recipient colors as a visual aid, then check the actual assignment in properties.
 
----
+## Field types
 
-## 🛠️ Field Palette & Supported Field Types
+| Field | What the recipient supplies | Preparation tip |
+| --- | --- | --- |
+| Signature | Their signature representation | Place where the document requires signature |
+| Initials | Initials | Use for page or clause acknowledgement |
+| Text | A written answer | Add a helpful label and sensible length rules |
+| Date | A date | Check the configured date format |
+| Company | Organization information | Clarify the intended company name |
+| Email | An email address | Use email validation where appropriate |
+| Checkbox | A checked or unchecked answer | Explain what checking it means |
+| Radio | One choice in a group | Configure meaningful choices and a group name |
+| Dropdown | A choice from a list | Configure option labels and values |
 
-| Icon | Field Type | Purpose | Validation Options |
-| :--: | :--- | :--- | :--- |
-| ✍️ | **SIGNATURE** | Primary legal electronic signature | Required toggle |
-| 🔤 | **INITIALS** | Signer initials for margins and terms | Required toggle |
-| 📝 | **TEXT** | Single-line or multi-line text input | Required, min/max length, custom regex |
-| 📅 | **DATE** | Date signed or specified date picker | Date formats (`DD-MON-YYYY`, `MM/DD/YYYY`) |
-| ✉️ | **EMAIL** | Email address input | RFC 5322 regex validation |
-| 🏢 | **COMPANY** | Organization name or designation | Required toggle |
-| ☑️ | **CHECKBOX** | Acknowledgment checkbox | Required toggle |
-| 🔘 | **RADIO** | Single selection among mutually exclusive choices | Choice list options |
-| 🔽 | **DROPDOWN** | Select from option menu | Choice list options |
+The field schema supports these nine types. UI exposure and advanced properties can vary by deployment; preview the actual signer experience before using a new field type.
 
----
+## Required fields and validation
 
-## 👥 Recipient Assignment & Visual Color Coding
+A required field must be completed before signing can finish. Text validation supports available email, number, length, and pattern rules. Radio buttons and dropdowns need options. A field with an unclear label or impossible validation rule can prevent a signer completing the document.
 
-* Authors configure recipients (*Signer 1*, *Signer 2*, *Approver*, *Viewer*).
-* Every placed field is bound to a specific recipient.
-* **Color Coding**: Each recipient is automatically assigned a distinct high-contrast color badge and canvas border highlighting, making multi-party contracts intuitive to inspect at a glance.
+The schema also includes conditional rule definitions. Do not assume conditional visibility or requirements are available in every editor and signer flow; see [Feature Availability](Feature-Availability).
 
----
+## Before you send
 
-## ⚙️ Field Validation & Property Inspector
+- Verify content, page order, and recipient email addresses.
+- Make sure each field is assigned to a recipient who will receive the document.
+- Confirm required fields and choices work as intended.
+- Check placement at the expected page size and preview zoom.
+- Save changes before leaving the editor.
 
-Clicking any field on the canvas opens the right-hand Property Inspector:
+## Developer notes
 
-* **Label & Placeholder**: User-friendly prompt and instructional text.
-* **Required Constraint**: Toggles mandatory completion before the signer can submit.
-* **Validation Rules**:
-  * `email`: Enforces valid RFC 5322 email syntax.
-  * `number`: Enforces numeric digits and range bounds (min/max).
-  * `regex`: Custom regular expression pattern with friendly error message.
+Read or save fields through `GET` or `PUT /api/v1/agreements/{id}/fields`. The save body contains `fields` and `recipients` arrays. Each field references an existing recipient ID; field IDs must be unique. Page numbers start at 1. Coordinates and dimensions are percentages: `x` and `y` are 0–100, and `width` and `height` are 1–100.
 
----
-
-## 👁️ Signer Simulation (Preview Mode)
-
-* Authors can toggle between **Edit Mode** and **Preview Mode** at any time.
-* The **Recipient Switcher** allows authors to test the perspective of each signer.
-* Interactive simulation verifies field tab ordering, dropdown menus, and validation rules before the envelope is dispatched.
-
----
-
-## 🔌 API Endpoints for Fields & Recipients
-
-### 1. Fetch Fields & Recipients
-
-```http
-GET /api/v1/agreements/:id/fields
-Authorization: Bearer <jwt-token>
-```
-
-### 2. Save Fields & Recipients
-
-```http
-PUT /api/v1/agreements/:id/fields
-Authorization: Bearer <jwt-token>
-Content-Type: application/json
-
-{
-  "fields": [
-    {
-      "id": "fld_sig_1",
-      "type": "SIGNATURE",
-      "pageNumber": 1,
-      "x": 12.5,
-      "y": 80.2,
-      "width": 25.0,
-      "height": 6.5,
-      "label": "Authorized Representative Signature",
-      "recipientId": "recip_1",
-      "isRequired": true
-    },
-    {
-      "id": "fld_date_1",
-      "type": "DATE",
-      "pageNumber": 1,
-      "x": 40.0,
-      "y": 80.2,
-      "width": 20.0,
-      "height": 6.5,
-      "label": "Date Signed",
-      "recipientId": "recip_1",
-      "isRequired": true
-    }
-  ],
-  "recipients": [
-    {
-      "id": "recip_1",
-      "name": "Jane Doe",
-      "email": "jane@acme.com",
-      "role": "signer",
-      "routingOrder": 1,
-      "color": "#2563EB"
-    }
-  ]
-}
-```\n
+For payloads and permissions, use [Agreement and Workflow API](Agreement-and-Workflow-API).

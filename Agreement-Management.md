@@ -1,75 +1,54 @@
-# Agreement & Document Management (FR-005)
+# Agreement management
 
-The **Agreement & Document Management** module handles document creation, file uploads, Markdown authoring, semantic versioning, metadata tagging, and change history tracking.
+Open **Agreements** to prepare documents and track work already sent. An agreement contains its content, recipient configuration, fields, status, and history.
 
----
+## Create a draft
 
-## 📄 Creation Modes
+| Starting point | Steps | Best suited to |
+| --- | --- | --- |
+| Existing file | Choose **Upload agreement**, enter the title, select the file, add tags if needed, and save | Documents already prepared in another tool |
+| New document | Choose **Create agreement**, write Markdown, check the preview, and save | Simple text agreements created in the browser |
+| Template | Choose a template you can use, enter agreement details, and create the draft | Repeated document layouts |
 
-### 1. File Upload (PDF / DOCX / MD)
-* Authors can upload existing contracts in `.pdf`, `.docx`, or `.md` formats.
-* **Security & Integrity Scans**:
-  * Scans for password protection / encrypted PDFs and blocks unauthorized uploads.
-  * Detects corrupt file headers and invalid MIME types.
-* Secure binary storage with cryptographic **SHA-256** checksum calculation upon ingestion.
+Agreement titles are 2–255 characters. Descriptions can contain up to 1,000 characters. Markdown content is limited to 512 KB; agreement file uploads to 15 MB. The API validator accepts PDF, Word MIME types, Markdown, and plain text; the browser upload flow is oriented around PDF, DOCX, and Markdown. A type appearing in a filter does not guarantee it supports the same editor or sealing features as PDF.
 
-### 2. Scratch Markdown Document Authoring
-* Dual-pane Markdown editor with real-time preview and formatting toolbar (Headings, Bold, Italic, Lists, Tables, Blockquotes).
-* Stored as pure Markdown text for lightweight version diffing and automated clause generation.
+Unlock password-protected files before uploading. Check the preview after any conversion. Keep the original source file if your organization requires it.
 
----
+## Edit content and add information
 
-## 🏷️ Agreement Lifecycle State Machine
+1. Open an editable draft.
+2. Update its title, description, or document content.
+3. Add tags for discovery, such as `sales` or `renewal`.
+4. Save and confirm your changes before requesting review or sending.
 
-An agreement moves through the following 10 lifecycle states:
+Tags are labels used to find agreements. Metadata is additional structured information attached to a record; integrations may store a folder label in `metadata.folder`. A folder label in metadata is not a separate filesystem directory.
 
-| Status | Meaning | Permitted Operations | Next Allowed States |
-| :--- | :--- | :--- | :--- |
-| `DRAFT` | Initial authoring phase | Edit content, design fields, submit for review, send, clone, archive | `IN_REVIEW`, `SENT`, `ARCHIVED` |
-| `IN_REVIEW` | Under internal review | Reviewer approve/reject, author cancel | `APPROVED`, `REJECTED`, `DRAFT` |
-| `APPROVED` | Approved by reviewer | Send for signature, field placement, cancel | `SENT`, `DRAFT` |
-| `REJECTED` | Reviewer requested changes | Edit content, adjust fields, re-submit for review | `DRAFT`, `IN_REVIEW` |
-| `SENT` | Dispatched to signers | Signers execute, author track/void | `COMPLETED`, `CANCELLED`, `DECLINED`, `EXPIRED` |
-| `COMPLETED` | Fully executed by all signers | Download sealed PDF, view Certificate of Authenticity | `ARCHIVED` |
-| `CANCELLED` | Voided by author or admin | Read-only archive | `ARCHIVED` |
-| `DECLINED` | Declined by a signer | Read-only with decline reason | `ARCHIVED` |
-| `EXPIRED` | Deadline passed | Read-only archive | `ARCHIVED` |
-| `ARCHIVED` | Hidden from active views | Restore to draft or permanent purge | `DRAFT` |
+Content editing is governed by status. Do not assume that a sent or completed agreement can be revised in place. If terms need changing, create an appropriate new draft and follow your organization's approval process.
 
----
+## Search and filter
 
-## 🔢 Semantic Versioning & Change History
+1. Select the relevant Agreements tab, including drafts, review work, or archived records.
+2. Enter a search term.
+3. Use advanced filters to narrow the results by the available date, file type, tag, author, or recipient options.
+4. Choose a sort order, such as date created or title.
+5. Save a filter preset if you often repeat the same search. Apply or remove presets through the filter controls.
 
-* **Draft Baselines**: New drafts start at version `0.1`.
-* **Minor Revisions**: Edits to drafts bump the minor version (e.g. `0.1` $\rightarrow$ `0.2`).
-* **Major Releases**: Activating or sending the agreement promotes the version to `1.0` (and `2.0` on major revisions).
-* **Change History Timeline Modal**: Authors can open the History modal to inspect a chronological audit of all edits, version promotions, and actors with localized date formatting (`DD-MON-YYYY HH:mm`).
+If a record seems missing, clear filters and check the archived view and active workspace. Search results are limited by your access.
 
----
+## History, versions, and copies
 
-## 🔍 Advanced Search & Filter Presets (INK-117 to INK-122)
+- **History** shows recorded document changes and workflow activity.
+- **Versions** preserve the application's version records. A displayed version identifies a revision; it is not the same thing as a digital signature.
+- **Clone** creates a separate agreement. Review the new copy's content, recipients, and fields before sending it.
 
-* **Faceted Multi-Criteria Filters**: Filter by status (`Signed`, `Active`, `Drafts`, `Archived`), date ranges, and custom tags.
-* **Saved Filter Presets**: Users can create, manage, and default reusable filter presets (`/api/v1/search/presets`).
-* **Role-Based Privacy Scoping (INK-248)**: Document payload access is strictly scoped to the document author and designated signers. Super administrators are restricted to organizational metadata only and cannot view private document bodies.
+## Archive or delete
 
----
+Archive removes a record from ordinary active views while keeping it available in the archived view. Use **Unarchive** to return it. Deletion is a different action, controlled by your permissions and document state. Use archive when you only want to tidy your working list; check retention requirements before deleting records.
 
-## 🔌 API Endpoints for Agreements
+## Download a document
 
-| Method | Endpoint | Description | Permission Required |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/agreements` | List agreements with filters (`status`, `isArchived`, `tag`, `search`) | `documents:read` |
-| `POST` | `/api/v1/agreements/upload` | Upload PDF/DOCX agreement binary | `documents:write` |
-| `POST` | `/api/v1/agreements/scratch` | Create agreement from scratch Markdown | `documents:write` |
-| `GET` | `/api/v1/agreements/:id` | Get agreement metadata & status | `documents:read` |
-| `PUT` | `/api/v1/agreements/:id/draft` | Update draft content or title | `documents:write` |
-| `POST` | `/api/v1/agreements/:id/activate` | Activate draft agreement (`0.x` $\rightarrow$ `1.0`) | `documents:write` |
-| `POST` | `/api/v1/agreements/:id/clone` | Clone agreement into a new draft | `documents:write` |
-| `POST` | `/api/v1/agreements/:id/archive` | Archive / unarchive agreement | `documents:write` |
-| `GET` | `/api/v1/agreements/:id/file` | Stream document binary / text | `documents:read` |
-| `GET` | `/api/v1/agreements/:id/history` | Retrieve concise change history timeline | `documents:read` |
-| `PATCH` | `/api/v1/agreements/:id/tags` | Update metadata tags | `documents:write` |
-| `GET` | `/api/v1/search/agreements` | Faceted search across agreements | `documents:read` |
-| `GET` | `/api/v1/search/presets` | List saved search filter presets | `documents:read` |
-| `POST` | `/api/v1/search/presets` | Create custom filter preset | `documents:write` |\n
+Use the agreement's download action. For completed agreements, the server prefers the saved signed or sealed PDF when available. A completed state does not by itself prove that a usable sealed PDF was generated. Open the downloaded file and verify it. The original filename or a `.pdf` extension alone is not proof of signing.
+
+Platform administration does not automatically grant access to private agreement files; the file route specifically restricts the platform super-administrator role to metadata.
+
+Next: [Document Editor and Fields](Document-Editor-and-Fields) · [Workflow Engine and Signer Portal](Workflow-Engine-and-Signer-Portal).

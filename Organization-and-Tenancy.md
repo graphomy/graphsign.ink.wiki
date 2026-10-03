@@ -1,82 +1,50 @@
-# Organization & Multi-Tenancy Management (FR-002 & FR-003)
+# Organization and tenancy
 
-The **Organization & Multi-Tenancy** module provides workspace containerization, team hierarchies, custom domain verification, storage quotas, and fine-grained Role-Based Access Control (RBAC).
+A workspace, also called an organization, groups documents, templates, users, and settings. Confirm the active workspace before inviting colleagues or creating agreements.
 
----
+## Individual and Teams
 
-## 🏢 Multi-Tenant Isolation Architecture
+Individual is a personal workspace. Teams adds collaboration such as team invitations and role management and requires a business email. An eligible Individual user can open **Upgrade to Teams** from the user menu and follow the available upgrade form. This documentation does not assume pricing or billing behavior that is not implemented in the inspected code.
 
-graphsign.ink is architected for strict tenant isolation across all layers:
+## Invite a colleague
 
-```mermaid
-flowchart TD
-    Client[Web & API Request] --> Middleware[Auth & Tenant Middleware]
-    Middleware -->|Extract orgId & JWT| Guard[enforceTenantActiveStatus]
-    Guard --> DB[(PostgreSQL 15+)]
-    subgraph PostgreSQL Multi-Tenant Boundary
-        DB --> OrgA[Tenant Org A - Documents & Audit]
-        DB --> OrgB[Tenant Org B - Documents & Audit]
-    end
-```
+1. Open **Organisation Settings** as an authorized workspace administrator.
+2. Open membership or invitation controls.
+3. Enter the colleague's business email and choose the intended role.
+4. Send the invitation.
+5. Check outstanding invitations and membership after acceptance.
 
-### 1. Tenant Boundaries
-* Every agreement, document, template, user, and audit record belongs to exactly one organization (`organisationId`).
-* Multi-tenancy isolation is enforced at the database query layer and via API authentication middleware (`enforceTenantActiveStatus()`).
-* Cross-tenant data access is strictly blocked by default.
+The invited person opens the invitation link and follows the acceptance page. Invite only to the intended workspace and use the least access needed. If an invitation is invalid or expired, ask the inviter for a replacement.
 
-### 2. Organization Lifecycle & Onboarding
-* **Creation & Onboarding**: Automatically provisioned upon user onboarding with customizable organization name and unique URL slug.
-* **Soft Deletion & Recovery**: Organizations can be deactivated or soft-deleted with configurable data retention policies.
-* **Storage Quota Enforcement**: Enforces storage size limits per organization subscription edition with real-time usage tracking in bytes.
+## Manage teams and roles
 
-### 3. Team Management & Hierarchies
-* Organizations can create functional teams (e.g. *Legal*, *Sales*, *HR*, *Procurement*).
-* Members can be assigned to teams for scoped document collaboration and template sharing.
+Create teams to group colleagues where your workspace supports them. Add members and use teams for applicable template sharing. Review membership when colleagues change responsibilities or leave.
 
-### 4. Custom White-Label Domains & DNS Verification
-* Organizations can configure custom white-label domains for sending signing invitations.
-* Automatically generates **TXT** and **CNAME** DNS verification records with automated polling status checks.
+Roles determine available operations; permissions determine particular actions. Workspace role names and integration token roles are not interchangeable. Internal review also checks who is assigned to the agreement. A role that can read documents does not automatically authorize every review decision, integration operation, or administrative setting.
 
----
+## Configure the workspace
 
-## 🛡️ Role-Based Access Control (RBAC)
+Available organization settings include workspace information, branding, notifications, usage, compliance preferences, teams, and membership. For each change:
 
-graphsign.ink implements a permission-driven RBAC model:
+1. Open the relevant settings section.
+2. Review existing values and who the change affects.
+3. Save the update.
+4. Check the resulting display or behavior.
 
-| Role | Description | Key Permissions | Scope |
-| :--- | :--- | :--- | :--- |
-| **owner** | Organization creator or primary executive | Full administrative, billing, deletion, and ownership transfer rights | Full Organization |
-| **admin** | Security & workspace administrator | User invites, team management, domain settings, compliance & certificate policies | Full Organization |
-| **sender** | Agreement author & workflow manager | Create agreements, place fields, submit for review, send envelopes | Own + Team Resources |
-| **viewer** | Read-only auditor or stakeholder | Read-only access to assigned agreements, completed documents, and certificates | Assigned Resources |
+Branding settings apply where the application supports them. Notification settings do not replace configuring a working email provider. Compliance preferences express policy choices; selecting them does not certify an organization or guarantee legal suitability.
 
-### Permission Keys Matrix
+Use the usage view to understand consumption and configured limits. If uploads or invitations are blocked, ask an administrator to review usage and workspace status.
 
-| Permission Key | Description | Owner | Admin | Sender | Viewer |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| `documents:read` | View agreement metadata & status | ✅ | ✅ | ✅ | ✅ |
-| `documents:write` | Create, edit, and send agreements | ✅ | ✅ | ✅ | ❌ |
-| `documents:delete` | Archive or delete agreements | ✅ | ✅ | ❌ | ❌ |
-| `templates:read` | View published contract templates | ✅ | ✅ | ✅ | ✅ |
-| `templates:manage` | Create, edit, and publish templates | ✅ | ✅ | ❌ | ❌ |
-| `users:invite` | Invite new members to organization | ✅ | ✅ | ❌ | ❌ |
-| `users:manage` | Manage user roles & team assignments | ✅ | ✅ | ❌ | ❌ |
-| `org:settings` | View organization settings & usage | ✅ | ✅ | ❌ | ❌ |
-| `org:manage` | Update branding, domains & billing | ✅ | ❌ | ❌ | ❌ |
-| `audit:read` | Inspect tamper-evident audit logs | ✅ | ✅ | ❌ | ❌ |
+## Switch workspace
 
----
+Use the workspace selection controls when available. Confirm the workspace name after switching; documents and templates from another workspace may no longer appear. A missing record can be a workspace-selection issue rather than data loss.
 
-## 🔌 API Endpoints for Organizations & Teams
+## Workspace and platform administration
 
-| Method | Endpoint | Description | Permission Required |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/organisations` | Create new organization | Authenticated |
-| `GET` | `/api/v1/organisations/me` | Fetch active organization details & storage usage | `org:settings` |
-| `PATCH` | `/api/v1/organisations/me` | Update organization settings & branding | `org:manage` |
-| `DELETE` | `/api/v1/organisations/me` | Soft-delete organization | `org:manage` (Owner only) |
-| `POST` | `/api/v1/organisations/teams` | Create functional team | `org:manage` |
-| `GET` | `/api/v1/organisations/teams` | List organization teams | `org:settings` |
-| `POST` | `/api/v1/organisations/domains` | Register custom domain for DNS verification | `org:manage` |
-| `GET` | `/api/v1/organisations/domains` | List custom domains & DNS record status | `org:settings` |
-| `GET` | `/api/v1/roles` | List available roles and permissions | Authenticated |\n
+Workspace administrators manage their organization. Platform administrators manage service-level settings such as tenant status, maintenance, feature flags, limits, and audit views. These are separate responsibilities. See [Administration](Administration) and [Security and Audit Trail](Security-and-Audit-Trail).
+
+## Verify an organization domain
+
+Authorized administrators can add a domain through the available domain controls. Enter a domain your organization owns, follow the verification instructions returned by the application, and run its verification action. Check that the status becomes verified before relying on it for workspace policy. Never publish private domain-control tokens in screenshots or public issues.
+
+Policy settings may include signing reauthentication, signature reasons, and retention preferences. Confirm actual enforcement and retention processing with the operator; a saved preference is not certification or an automatic purge guarantee.

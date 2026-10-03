@@ -1,48 +1,38 @@
-# Security & Immutable Audit Trail (FR-011)
+# Security and audit trail
 
-The **Security & Immutable Audit Trail** module guarantees tamper-evident compliance, cryptographic token hygiene, and verifiable document history across the graphsign.ink platform.
+Use the platform's access controls and audit records together with your organization's document handling and retention policies.
 
----
+## What the application records
 
-## 🔒 Cryptographic Audit Trail Architecture
+Audit and document history can record who acted, what action occurred, when it occurred, and associated request context. The audit implementation includes hash-linked records intended to make changes evident. Such records support investigation; they are not a blanket guarantee that an entire deployment is immutable or independently certified.
 
-### 1. Append-Only Hash Chaining
-Every lifecycle action across the platform records an immutable entry into the `AuditLog` table.
+To review activity, open an agreement's history or the authorized audit view. Check the event time, actor, document state, and relevant details. Use notification history to inspect recorded email activity. Retain the completed document and supporting evidence through an approved process.
 
-* Each record calculates a **SHA-256** digest over:
-  * Actor ID & Organization ID
-  * Action Type (e.g. `AGREEMENT_CREATED`, `SUBMITTED_FOR_REVIEW`, `SENT_FOR_SIGNATURE`, `RECIPIENT_VIEWED`, `RECIPIENT_SIGNED`, `WORKFLOW_COMPLETED`)
-  * Timestamp (ISO 8601 UTC)
-  * Client IP address and User-Agent
-  * Payload diff / metadata
-  * `previousHash`: The SHA-256 hash of the immediate prior log entry.
-* **Tamper Evidence**: Any modification to a historical log entry breaks the cryptographic hash chain verification.
+## Access boundaries
 
-### 2. Token Security & Cryptographic Entropy
-* Invitation and signing tokens are generated using cryptographically strong 256-bit entropy (`crypto.getRandomValues()`).
-* **Zero Plaintext Storage**: Plaintext tokens are transmitted strictly via single-use email links (`/sign/[token]`). Only the SHA-256 hash (`signingTokenHash`) is persisted in the database.
+Agreement, template, and organization operations use workspace context and relevant permission checks. Integrations additionally require API scopes. Different route families use different authorization middleware; do not assume a single role grants identical access everywhere.
 
-### 3. Isolated Key Custody (PKCS#11) & PAdES B-T Cryptographic Sealing
-* **Isolated Key Boundary**: Private keys never leave the key custody service boundary and are operated via PKCS#11 interfaces.
-* **PAdES Baseline Sealing**: Completed agreements are sealed with standard PAdES B-T / B-LTA digital signatures and RFC 3161 trusted timestamps from public authorities (DigiCert, Sectigo, FreeTSA).
-* **Zero-Knowledge Verification**: The `/verify` portal verifies documents client-side using Web Crypto subtle crypto without uploading raw document contents.
+Platform administration and workspace document access are separate. The agreement file route restricts the platform super-administrator role to metadata. Administrators should use approved organizational access rather than assuming service administration authorizes private document reading.
 
-### 4. Role-Based Privacy Boundaries (INK-248)
-* **Super Administrator Scoping**: System super administrators can access platform aggregate metrics and metadata, but are cryptographically and logically blocked from accessing private agreement payloads or file binaries.
+## Handle links, credentials, and evidence safely
 
-### 5. Legal & Regulatory Compliance Matrix
+- Keep signing invitations, reset links, session tokens, and one-time codes private.
+- Never publish passwords, MFA QR codes, private keys, certificate key bundles, webhook secrets, or authorization headers.
+- Use synthetic documents and fictional contact details for demos and documentation.
+- Before sharing a screenshot, inspect names, addresses, document content, URLs, QR codes, and notification text.
+- Review logs before sharing them. Redaction is useful but does not guarantee every user-supplied value is safe.
+- Store completed files and exported audit evidence in an approved location with appropriate access.
 
-| Framework | Jurisdictions | Core Compliance Mechanisms in graphsign.ink |
-| :--- | :--- | :--- |
-| **ESIGN Act** | United States (Federal) | Explicit electronic consent checkbox, intent capture, certificate of completion |
-| **UETA** | United States (State) | Attribution binding (IP, User-Agent, Email), tamper-evident audit logs |
-| **eIDAS (SES / AES)** | European Union | Advanced Electronic Signatures with PAdES B-T sealing, unique signer binding |
-| **21 CFR Part 11** | FDA Life Sciences | Cryptographic audit trail, two-step signer authentication, immutable logs |
+## API request logs
 
----
+Authorized users can open **Integrations & Developer APIs → API Request Logs**. The API supports filtering by request ID, method, route, status code, and time range. A request ID helps the operator investigate an error without publishing an entire request.
 
-## 🛡️ Best Practices for Secure Operation
+Request logs and agreement audit history serve different purposes. Request logs describe API traffic; audit records describe document and administrative actions. Both may contain sensitive context and should be shared only through an approved private support channel.
 
-* **Transport Security**: Enforce TLS 1.2+ for all client and webhook communication.
-* **Tenant Isolation**: All database queries must be scoped to the authenticated user's `organisationId`.
-* **Credential Hygiene**: Never commit environment secrets, private keys, or API tokens to source control.\n
+## Document authenticity and trust
+
+Use [Cryptographic Signing and Verification](Cryptographic-Signing-and-Verification) to check the actual final file. Cryptographic integrity, certificate trust, signer intent, and legal suitability are distinct questions. This wiki does not certify compliance with a legal or regulatory framework.
+
+## Documentation publication policy
+
+These pages deliberately use generic API origins and environment placeholders. They contain no actual access tokens, passwords, signing invitations, private keys, infrastructure account identifiers, or customer document content. Screenshots show empty public screens; credential-setup screens and customer account views are excluded. Public documentation should explain supported usage without exposing operational secrets, internal incident reports, or bypass instructions.
