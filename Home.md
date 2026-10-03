@@ -40,8 +40,4 @@ The current application includes PDF and Markdown editing, recipient fields, int
 
 Availability depends on your role, workspace type, enabled features, and deployment configuration. Read [Feature Availability](Feature-Availability) for important differences between visible controls, implemented APIs, and services requiring operator configuration.
 
-## About this documentation
-
-Reviewed on **3 October 2026** against application source revision `9eb6b1597b465ec41517a573bf4c3c0de6dd0c9e`. Public screenshots were captured on the same date. Private workflows were checked against source code; they were not exercised against a live customer account. This wiki documents observed implementation, rather than guaranteeing every deployment has the same configuration.
-
 Use [the application](https://graphsign.ink), browse the [source project](https://github.com/graphomy/graphsign.ink), or [report an issue](https://github.com/graphomy/graphsign.ink/issues). Keep private documents, credentials, and signing links out of public issue reports.
