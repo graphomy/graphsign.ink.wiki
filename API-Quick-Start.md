@@ -1,6 +1,7 @@
 # API quick start
 
 This guide creates a harmless draft through the document REST API. It does not send signing invitations. For sending and field placement, see [Agreement and Workflow API](Agreement-and-Workflow-API).
+[![Verified on FreeAPI](https://findfreeapi.com/api/badge/graphsignink)](https://findfreeapi.com/en/service/graphsignink?utm_source=badge)
 
 ## Before you begin
 
